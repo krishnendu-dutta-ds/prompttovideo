@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+projects/
+bin/
+music/*.mp3
+music/*.wav
+music/*.ogg
+music/*.m4a
+*.log

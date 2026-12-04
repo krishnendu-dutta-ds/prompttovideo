@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PromptToVideo</title>
+<link rel="stylesheet" href="/static/styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark"></span>PromptToVideo</div>
+  <nav class="tabs" id="nav">
+    <button class="tab active" data-view="create">Create</button>
+    <button class="tab" data-view="history">History</button>
+    <button class="tab" data-view="settings">Settings</button>
+  </nav>
+  <div class="meters">
+    <div class="meter" title="System RAM">
+      <span class="meter-label">RAM</span>
+      <div class="bar"><i id="ram-bar"></i></div>
+      <em id="ram-text">--</em>
+    </div>
+    <div class="meter" id="vram-meter" title="GPU VRAM">
+      <span class="meter-label">VRAM</span>
+      <div class="bar"><i id="vram-bar"></i></div>
+      <em id="vram-text">--</em>
+    </div>
+    <span class="chip" id="profile-badge">AUTO</span>
+  </div>
+</header>
+
+<div id="ffmpeg-banner" class="banner hidden"></div>
+
+<main>
+  <!-- ------------------------------------------------------------------ CREATE -->
+  <section id="view-create" class="view">
+    <div class="hero">
+      <h1>One prompt. One finished video.</h1>
+      <p class="muted">Script, images, voiceover, music and subtitles - rendered locally with FFmpeg.</p>
+    </div>
+
+    <div class="panel composer">
+      <label class="field-label" for="prompt">Your prompt</label>
+      <textarea id="prompt" rows="4" placeholder="A lone lighthouse keeper watches a storm roll in over a cliff, quiet and awe-struck."></textarea>
+      <div class="prompt-meta">
+        <span class="muted small" id="prompt-count">0 characters</span>
+        <div class="examples">
+          <button class="link" data-example="A tiny robot exploring an overgrown greenhouse, warm morning light, gentle and curious.">robot greenhouse</button>
+          <button class="link" data-example="The history of tea in 60 seconds: from Chinese mountains to your cup.">history of tea</button>
+          <button class="link" data-example="A 30 second product teaser for a minimalist desk lamp, sleek and premium.">product teaser</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Duration</span>
+        <div class="chips" id="duration-chips">
+          <button class="chip-btn" data-duration="10">10s</button>
+          <button class="chip-btn active" data-duration="30">30s</button>
+          <button class="chip-btn" data-duration="60">1 min</button>
+          <button class="chip-btn" data-duration="custom">Custom</button>
+          <div class="custom-duration hidden" id="custom-duration">
+            <input type="number" id="custom-value" min="1" max="15" value="2" />
+            <select id="custom-unit"><option value="min">min</option><option value="sec">sec</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <span class="field-label">Aspect ratio</span>
+          <div class="segmented" id="aspect">
+            <button class="active" data-value="16:9">16:9</button>
+            <button data-value="9:16">9:16</button>
+            <button data-value="1:1">1:1</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="language">Language</label>
+          <select id="language"></select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="voice">Voice</label>
+          <select id="voice"></select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="style">Visual style</label>
+          <select id="style"></select>
+        </div>
+        <div class="field">
+          <span class="field-label">Quality profile</span>
+          <div class="segmented" id="profile">
+            <button class="active" data-value="auto">Auto</button>
+            <button data-value="low">Low</button>
+            <button data-value="medium">Medium</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">Music</span>
+          <label class="switch">
+            <input type="checkbox" id="music" checked />
+            <span class="slider"></span>
+            <span class="switch-label">Royalty-free bed</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="row between wrap">
+        <label class="check">
+          <input type="checkbox" id="auto-run" />
+          <span>Auto-run (skip the review step)</span>
+        </label>
+        <button id="create-btn" class="primary big">Generate video</button>
+      </div>
+      <p class="muted small" id="create-hint">The pipeline runs one model at a time and can resume if interrupted.</p>
+    </div>
+  </section>
+
+  <!-- ----------------------------------------------------------------- PROJECT -->
+  <section id="view-project" class="view hidden">
+    <div class="project-head">
+      <div>
+        <h2 id="project-title">Project</h2>
+        <p class="muted small" id="project-sub"></p>
+      </div>
+      <div class="actions">
+        <span class="chip" id="project-status">queued</span>
+        <button id="btn-cancel" class="ghost hidden">Cancel</button>
+        <button id="btn-rerender" class="ghost hidden">Render again</button>
+        <button id="btn-new" class="ghost">New video</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="bar big"><i id="project-progress"></i></div>
+      <div class="stages" id="stage-list"></div>
+      <p class="muted small" id="project-message">Waiting...</p>
+      <p class="error-text hidden" id="project-error"></p>
+    </div>
+
+    <div class="panel hidden" id="review-wrap">
+      <div class="row between">
+        <h3>Review script</h3>
+        <span class="muted small">Edit narration, prompts or durations before rendering.</span>
+      </div>
+      <div id="review-table" class="review-table"></div>
+      <div class="row end">
+        <button id="btn-save-review" class="ghost">Save edits</button>
+        <button id="btn-render-review" class="primary">Render video</button>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="result-wrap">
+      <div class="result-head">
+        <h3>Result</h3>
+        <span class="muted small" id="result-meta"></span>
+      </div>
+      <video id="result-video" controls preload="metadata"></video>
+      <div class="row wrap result-actions">
+        <a id="dl-video" class="button primary" download>Download MP4</a>
+        <a id="dl-script" class="button ghost" download>script.json</a>
+        <a id="dl-srt" class="button ghost" download>subtitles.srt</a>
+        <a id="dl-assets" class="button ghost" download>All assets (.zip)</a>
+        <button id="copy-keywords" class="ghost">Copy keywords</button>
+      </div>
+      <details class="keywords-box">
+        <summary>Keywords &amp; metadata</summary>
+        <pre id="keywords-text" class="mono small"></pre>
+      </details>
+      <h4>Images</h4>
+      <div id="image-strip" class="image-strip"></div>
+      <div id="attribution" class="muted tiny"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row between">
+        <h4>Pipeline log</h4>
+        <span class="chip" id="provider-badge">idle</span>
+      </div>
+      <pre id="log" class="log"></pre>
+    </div>
+  </section>
+
+  <!-- ----------------------------------------------------------------- HISTORY -->
+  <section id="view-history" class="view hidden">
+    <div class="row between">
+      <h2>History</h2>
+      <button id="btn-refresh-history" class="ghost">Refresh</button>
+    </div>
+    <div id="history-grid" class="history-grid"></div>
+    <p class="muted" id="history-empty">No projects yet.</p>
+  </section>
+
+  <!-- ---------------------------------------------------------------- SETTINGS -->
+  <section id="view-settings" class="view hidden">
+    <div class="row between">
+      <h2>Settings</h2>
+      <button id="btn-save-settings" class="primary">Save settings</button>
+    </div>
+    <p class="muted small">Keys are stored locally in <span class="mono">data/prompttovideo.db</span> and never logged.</p>
+    <div id="settings-form"></div>
+  </section>
+</main>
+
+<div id="toasts" class="toasts"></div>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

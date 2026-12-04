@@ -1,0 +1,9 @@
+# PromptToVideo - base install (small, CPU-only friendly)
+fastapi>=0.110,<1.0
+uvicorn>=0.27
+psutil>=5.9
+pillow>=10.0
+edge-tts>=6.1
+
+# Dev / tests
+pytest>=7.4

@@ -1,0 +1,23 @@
+# OPTIONAL extra: install ONLY if you want offline local Stable Diffusion / MusicGen.
+# CPU-only users can skip this file entirely.
+#
+# CUDA build (Windows/Linux, GTX GPU). Install torch first with the right CUDA wheel:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+# then:
+#   pip install -r requirements-local.txt
+#
+# CPU-only / no NVIDIA GPU (slow but works for 512px images):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-local.txt
+
+torch>=2.1
+diffusers>=0.27
+transformers>=4.40
+accelerate>=0.28
+safetensors>=0.4
+
+# Optional Memory Efficient Attention (NVIDIA only, Turing+). Skip on GTX 16xx.
+# xformers>=0.0.23
+
+# Optional: experimental logged-in browser-session image provider (off by default)
+# playwright>=1.42
